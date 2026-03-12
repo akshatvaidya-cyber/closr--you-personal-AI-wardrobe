@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>closr — closr to your look</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #080808;
+    --surface: #111111;
+    --surface2: #181818;
+    --border: rgba(255,255,255,0.07);
+    --gold: #C9A96E;
+    --gold-dim: rgba(201,169,110,0.15);
+    --text: #F2EDE6;
+    --muted: #6B6560;
+    --muted2: #9A9390;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.5;
+  }
+
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeIn   { from { opacity:0; } to { opacity:1; } }
+  @keyframes slideIn  { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes pulse    { 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:0.45; transform:scale(0.92); } }
+  @keyframes orbitDot { 0%{ transform: rotate(0deg) translateX(13px); } 100%{ transform: rotate(360deg) translateX(13px); } }
+  @keyframes scanSweep { 0%{ top:15%; opacity:1; } 85%{ top:80%; opacity:1; } 100%{ top:80%; opacity:0; } }
+
+  .anim-up   { animation: fadeUp  0.6s ease both; }
+  .anim-in   { animation: fadeIn  0.5s ease both; }
+  .anim-slide{ animation: slideIn 0.4s ease both; }
+  .delay-1{ animation-delay:.10s; } .delay-2{ animation-delay:.20s; }
+  .delay-3{ animation-delay:.30s; } .delay-4{ animation-delay:.40s; }
+  .delay-5{ animation-delay:.50s; } .delay-6{ animation-delay:.60s; }
+
+  /* ── BUTTONS ── */
+  .btn-gold {
+    background: var(--gold); color: #080808; border: none;
+    padding: 14px 36px; font-family: 'DM Sans', sans-serif;
+    font-size: 11px; font-weight: 500; letter-spacing: 0.18em;
+    text-transform: uppercase; cursor: pointer; transition: all 0.25s; display: inline-block;
+  }
+  .btn-gold:hover { background: #D4B07A; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(201,169,110,0.25); }
+
+  .btn-outline {
+    background: transparent; color: var(--text); border: 1px solid var(--border);
+    padding: 13px 36px; font-family: 'DM Sans', sans-serif;
+    font-size: 11px; font-weight: 400; letter-spacing: 0.18em;
+    text-transform: uppercase; cursor: pointer; transition: all 0.25s;
+  }
+  .btn-outline:hover { border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.04); }
+
+  .btn-ghost {
+    background: transparent; color: var(--gold); border: 1px solid rgba(201,169,110,0.35);
+    padding: 11px 28px; font-family: 'DM Sans', sans-serif;
+    font-size: 10px; font-weight: 400; letter-spacing: 0.15em;
+    text-transform: uppercase; cursor: pointer; transition: all 0.25s; width: 100%;
+  }
+  .btn-ghost:hover { background: var(--gold-dim); }
+
+  .label { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); font-weight: 400; }
+  .divider { height: 1px; background: var(--border); width: 100%; }
+
+  /* ══════════════ LOGIN ══════════════ */
+  #login { background: var(--black); align-items: stretch; flex-direction: row !important; }
+
+  .login-left {
+    flex: 1; display: flex; flex-direction: column;
+    justify-content: center; padding: 80px; position: relative; overflow: hidden;
+  }
+
+  /* decorative background lines */
+  .login-left::before {
+    content: '';
+    position: absolute; top: -100px; left: -100px;
+    width: 600px; height: 600px; border-radius: 50%;
+    border: 1px solid rgba(201,169,110,0.06);
+    pointer-events: none;
+  }
+  .login-left::after {
+    content: '';
+    position: absolute; bottom: -80px; right: 80px;
+    width: 400px; height: 400px; border-radius: 50%;
+    border: 1px solid rgba(201,169,110,0.04);
+    pointer-events: none;
+  }
+
+  .login-right {
+    width: 480px; background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    justify-content: center; padding: 72px 56px;
+  }
+
+  .hero-logo-wrap { margin-bottom: 48px; }
+
+  .login-hero-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 58px; font-weight: 300; line-height: 1.08;
+    letter-spacing: -0.01em; margin-bottom: 24px; max-width: 500px;
+  }
+  .login-hero-text em { font-style: italic; color: var(--gold); }
+
+  .login-sub {
+    font-size: 14px; color: var(--muted2); line-height: 1.75;
+    max-width: 400px; margin-bottom: 52px;
+  }
+
+  .login-stats { display: flex; gap: 44px; }
+  .login-stat-val { font-family: 'Cormorant Garamond', serif; font-size: 38px; font-weight: 300; }
+  .login-stat-label { font-size: 10px; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 3px; }
+
+  .form-group { margin-bottom: 20px; }
+  .form-label { display: block; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted2); margin-bottom: 10px; }
+  .form-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 14px 16px; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 300; outline: none; transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: rgba(201,169,110,0.5); }
+  .form-input::placeholder { color: var(--muted); }
+
+  .login-form-title { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 300; margin-bottom: 6px; }
+  .login-form-sub { font-size: 12px; color: var(--muted); margin-bottom: 36px; }
+
+  /* ══════════════ ONBOARDING ══════════════ */
+  #onboarding { background: var(--black); }
+
+  .onboard-header {
+    padding: 28px 56px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .progress-track { display: flex; align-items: center; }
+  .progress-step  { display: flex; align-items: center; gap: 10px; }
+  .progress-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--border); display: flex; align-items: center;
+    justify-content: center; font-size: 11px; color: var(--muted);
+    transition: all 0.3s; font-family: 'DM Sans', sans-serif;
+  }
+  .progress-dot.active  { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+  .progress-dot.done    { border-color: var(--gold); background: var(--gold); color: #080808; }
+  .progress-line        { width: 48px; height: 1px; background: var(--border); transition: background 0.3s; }
+  .progress-line.done   { background: var(--gold); }
+  .progress-label       { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+  .progress-label.active{ color: var(--gold); }
+
+  .onboard-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 40px; }
+  .onboard-step { display: none; width: 100%; max-width: 640px; }
+  .onboard-step.active { display: block; animation: fadeUp 0.5s ease both; }
+
+  .onboard-step-title { font-family: 'Cormorant Garamond', serif; font-size: 40px; font-weight: 300; margin-bottom: 10px; text-align: center; }
+  .onboard-step-sub   { font-size: 13px; color: var(--muted2); text-align: center; margin-bottom: 48px; line-height: 1.6; }
+
+  .measure-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 40px; }
+
+  .style-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 40px; }
+  .style-chip {
+    padding: 10px 20px; border: 1px solid var(--border); font-size: 12px;
+    letter-spacing: 0.08em; cursor: pointer; transition: all 0.2s;
+    color: var(--muted2); background: transparent; font-family: 'DM Sans', sans-serif;
+  }
+  .style-chip:hover    { border-color: rgba(201,169,110,0.4); color: var(--text); }
+  .style-chip.selected { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+
+  .occasion-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 40px; }
+  .occasion-card {
+    padding: 24px 16px; border: 1px solid var(--border); text-align: center;
+    cursor: pointer; transition: all 0.2s; background: transparent;
+    font-family: 'DM Sans', sans-serif; color: var(--muted2);
+  }
+  .occasion-card:hover    { border-color: rgba(201,169,110,0.4); background: rgba(255,255,255,0.02); }
+  .occasion-card.selected { border-color: var(--gold); background: var(--gold-dim); color: var(--text); }
+  .occasion-icon { font-size: 24px; margin-bottom: 10px; }
+  .occasion-name { font-size: 12px; letter-spacing: 0.08em; }
+
+  .onboard-nav { display: flex; gap: 12px; justify-content: center; }
+
+  /* ══════════════ APP ══════════════ */
+  #app { background: var(--black); }
+
+  .app-header {
+    padding: 0 48px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0;
+    background: rgba(8,8,8,0.94); backdrop-filter: blur(20px);
+    z-index: 100; height: 64px;
+  }
+
+  .app-nav { display: flex; height: 100%; }
+  .app-nav-item {
+    padding: 0 26px; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); cursor: pointer; border: none; background: none;
+    font-family: 'DM Sans', sans-serif; height: 100%; display: flex; align-items: center;
+    border-bottom: 2px solid transparent; transition: all 0.2s; position: relative; top: 1px;
+  }
+  .app-nav-item:hover { color: var(--text); }
+  .app-nav-item.active { color: var(--text); border-bottom-color: var(--gold); }
+
+  .app-user { display: flex; align-items: center; gap: 10px; }
+  .app-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, #C9A96E, #8B6F4E);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-family: 'Cormorant Garamond', serif; color: #fff;
+  }
+
+  .ai-banner {
+    background: linear-gradient(90deg, rgba(201,169,110,0.12), rgba(201,169,110,0.04), transparent);
+    border-bottom: 1px solid rgba(201,169,110,0.18);
+    padding: 11px 48px; display: flex; align-items: center; gap: 12px;
+  }
+  .ai-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); animation: pulse 2s infinite; }
+  .ai-banner-text { font-size: 11px; color: var(--gold); letter-spacing: 0.1em; }
+
+  .tab-panel { display: none; padding: 48px; animation: fadeUp 0.45s ease both; }
+  .tab-panel.active { display: block; }
+
+  /* ── SECTION ── */
+  .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; }
+  .section-title { font-family: 'Cormorant Garamond', serif; font-size: 38px; font-weight: 300; letter-spacing: 0.01em; margin-bottom: 6px; }
+  .section-sub   { font-size: 12px; color: var(--muted); letter-spacing: 0.06em; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: var(--border); margin-bottom: 48px; border: 1px solid var(--border); }
+  .stat-cell { background: var(--black); padding: 24px 28px; }
+  .stat-val  { font-family: 'Cormorant Garamond', serif; font-size: 36px; font-weight: 300; line-height: 1; margin-bottom: 6px; }
+  .stat-label{ font-size: 10px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); }
+  .stat-accent{ color: var(--gold); font-size: 11px; margin-top: 3px; }
+
+  /* ── WARDROBE ── */
+  .wardrobe-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 2px; }
+  .wardrobe-card { background: var(--surface); padding: 28px; cursor: pointer; transition: background 0.2s; position: relative; overflow: hidden; }
+  .wardrobe-card:hover { background: var(--surface2); }
+  .wardrobe-card::after { content:''; position:absolute; inset:0; border:1px solid transparent; transition:border-color 0.2s; pointer-events:none; }
+  .wardrobe-card:hover::after { border-color: rgba(201,169,110,0.2); }
+
+  .swatch { width:100%; height:90px; margin-bottom:20px; border:1px solid rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; }
+  .swatch-label { font-size:9px; letter-spacing:0.18em; text-transform:uppercase; font-family:'DM Sans',sans-serif; }
+  .card-name  { font-family:'Cormorant Garamond',serif; font-size:17px; margin-bottom:4px; font-weight:400; }
+  .card-brand { font-size:11px; color:var(--muted); letter-spacing:0.08em; margin-bottom:16px; }
+  .card-footer{ display:flex; justify-content:space-between; align-items:flex-end; }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; }
+  .tag  { font-size:9px; padding:3px 8px; border:1px solid var(--border); color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; }
+  .fit-score { text-align:right; }
+  .fit-val   { font-family:'Cormorant Garamond',serif; font-size:22px; color:var(--gold); line-height:1; }
+  .fit-label { font-size:9px; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; }
+  .wear-bar  { margin-top:14px; height:2px; background:var(--border); }
+  .wear-fill { height:100%; background:linear-gradient(90deg,var(--gold),rgba(201,169,110,0.4)); }
+  .wear-count{ font-size:10px; color:var(--muted); margin-top:6px; }
+
+  /* ── STYLIST ── */
+  .strategy-callout { border:1px solid rgba(201,169,110,0.25); background:rgba(201,169,110,0.04); padding:24px 28px; margin-bottom:40px; display:flex; gap:18px; align-items:flex-start; }
+  .strategy-title { font-size:10px; letter-spacing:0.2em; color:var(--gold); text-transform:uppercase; margin-bottom:8px; }
+  .strategy-text  { font-size:13px; color:var(--muted2); line-height:1.7; }
+
+  .stylist-layout { display:grid; grid-template-columns:1fr 1fr; gap:2px; }
+
+  .outfit-card { background:var(--surface); padding:32px; cursor:pointer; border-left:3px solid transparent; transition:all 0.25s; margin-bottom:2px; }
+  .outfit-card:hover    { background:var(--surface2); }
+  .outfit-card.selected { border-left-color:var(--gold); background:var(--surface2); }
+
+  .outfit-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; }
+  .outfit-occasion-label{ font-size:10px; letter-spacing:0.18em; color:var(--muted); text-transform:uppercase; margin-bottom:8px; }
+  .outfit-occasion-name { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:400; }
+  .conf-val  { font-family:'Cormorant Garamond',serif; font-size:42px; font-weight:300; color:var(--gold); line-height:1; }
+  .conf-label{ font-size:9px; color:var(--muted); letter-spacing:0.15em; text-transform:uppercase; text-align:right; }
+  .outfit-palette { display:flex; gap:4px; margin-bottom:16px; height:24px; }
+  .palette-block  { flex:1; border:1px solid rgba(255,255,255,0.04); }
+  .outfit-reasoning{ font-size:12px; color:var(--muted2); line-height:1.7; margin-bottom:14px; }
+  .outfit-gap { font-size:11px; color:var(--gold); background:rgba(201,169,110,0.07); border-left:2px solid var(--gold); padding:10px 14px; }
+
+  .detail-panel { background:var(--surface); padding:32px; display:none; animation:slideIn 0.35s ease both; }
+  .detail-panel.visible { display:block; }
+  .detail-title { font-size:10px; letter-spacing:0.2em; color:var(--gold); text-transform:uppercase; margin-bottom:24px; }
+  .detail-item { display:flex; gap:16px; margin-bottom:14px; padding:16px; background:var(--surface2); align-items:center; }
+  .detail-swatch { width:44px; height:44px; flex-shrink:0; border:1px solid rgba(255,255,255,0.06); }
+  .detail-item-name{ font-family:'Cormorant Garamond',serif; font-size:16px; margin-bottom:3px; }
+  .detail-item-meta{ font-size:11px; color:var(--muted); }
+  .gap-box { margin-top:28px; padding:24px; border:1px solid var(--border); }
+  .gap-box-title{ font-size:10px; letter-spacing:0.18em; color:var(--muted2); text-transform:uppercase; margin-bottom:10px; }
+  .gap-box-text { font-size:12px; color:var(--muted); line-height:1.6; margin-bottom:16px; }
+
+  /* ── MARKETPLACE ── */
+  .market-filter { display:flex; align-items:center; gap:10px; padding:16px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); margin-bottom:40px; flex-wrap:wrap; }
+  .filter-label  { font-size:10px; color:var(--gold); letter-spacing:0.12em; text-transform:uppercase; margin-right:8px; }
+  .filter-chip   { padding:6px 16px; border:1px solid rgba(201,169,110,0.3); font-size:10px; color:var(--gold); letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; background:transparent; font-family:'DM Sans',sans-serif; transition:all 0.2s; }
+  .filter-chip:hover,.filter-chip.active { background:var(--gold-dim); }
+
+  .market-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:2px; }
+  .market-card { background:var(--surface); padding:32px; cursor:pointer; transition:background 0.2s; }
+  .market-card:hover { background:var(--surface2); }
+  .market-swatch { width:100%; height:80px; margin-bottom:24px; border:1px solid rgba(255,255,255,0.05); display:flex; align-items:flex-end; padding:10px; }
+  .condition-badge{ font-size:9px; padding:3px 10px; letter-spacing:0.12em; text-transform:uppercase; font-family:'DM Sans',sans-serif; background:rgba(0,0,0,0.35); }
+  .market-card-top{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+  .market-name    { font-family:'Cormorant Garamond',serif; font-size:18px; margin-bottom:3px; }
+  .market-brand   { font-size:11px; color:var(--muted); letter-spacing:0.06em; }
+  .market-price   { font-family:'Cormorant Garamond',serif; font-size:24px; }
+  .market-original{ font-size:12px; color:var(--muted); text-decoration:line-through; margin-top:1px; text-align:right; }
+  .match-row { display:flex; align-items:center; gap:12px; margin:16px 0; padding:10px 14px; background:rgba(201,169,110,0.06); }
+  .match-bar { flex:1; height:2px; background:rgba(255,255,255,0.08); }
+  .match-fill{ height:100%; background:linear-gradient(90deg,var(--gold),rgba(201,169,110,0.5)); }
+  .match-pct { font-size:11px; color:var(--gold); white-space:nowrap; letter-spacing:0.08em; }
+  .market-cta{ width:100%; background:transparent; border:1px solid var(--border); color:var(--text); padding:13px; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all 0.25s; margin-top:4px; }
+  .market-cta:hover { background:var(--gold); color:#080808; border-color:var(--gold); }
+
+  .market-manifesto { margin-top:40px; padding:48px; border:1px solid var(--border); text-align:center; background:var(--surface); }
+  .manifesto-title  { font-family:'Cormorant Garamond',serif; font-size:28px; font-weight:300; margin-bottom:16px; }
+  .manifesto-text   { font-size:13px; color:var(--muted2); line-height:1.8; max-width:520px; margin:0 auto; }
+
+  /* ── CHAT ── */
+  .chat-layout { display:grid; grid-template-columns:1fr 360px; gap:2px; height:calc(100vh - 200px); min-height:500px; }
+  .chat-main   { background:var(--surface); display:flex; flex-direction:column; }
+  .chat-messages { flex:1; padding:32px; overflow-y:auto; display:flex; flex-direction:column; gap:24px; }
+  .chat-messages::-webkit-scrollbar { width:4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background:var(--border); }
+
+  .msg { max-width:80%; animation: fadeUp 0.35s ease both; }
+  .msg-ai   { align-self:flex-start; }
+  .msg-user { align-self:flex-end; }
+  .msg-label{ font-size:9px; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .msg-ai .msg-label { color:var(--gold); }
+  .msg-bubble { padding:16px 20px; font-size:13px; line-height:1.7; color:var(--muted2); }
+  .msg-ai   .msg-bubble { background:var(--surface2); border-left:2px solid var(--gold); color:var(--text); }
+  .msg-user .msg-bubble { background:rgba(201,169,110,0.1); border:1px solid rgba(201,169,110,0.2); color:var(--text); text-align:right; }
+
+  .chat-input-row { padding:20px 32px; border-top:1px solid var(--border); display:flex; gap:12px; align-items:center; }
+  .chat-input { flex:1; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:13px 18px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:300; outline:none; transition:border-color 0.2s; }
+  .chat-input:focus { border-color:rgba(201,169,110,0.4); }
+  .chat-input::placeholder { color:var(--muted); }
+  .chat-send { background:var(--gold); border:none; color:#080808; padding:13px 24px; font-family:'DM Sans',sans-serif; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+  .chat-send:hover { background:#D4B07A; }
+
+  .chat-sidebar { background:var(--surface); padding:28px; display:flex; flex-direction:column; gap:20px; border-left:1px solid var(--border); overflow-y:auto; }
+  .sidebar-section-title { font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--gold); margin-bottom:12px; }
+  .suggestion-chip { padding:10px 14px; border:1px solid var(--border); font-size:12px; color:var(--muted2); cursor:pointer; transition:all 0.2s; margin-bottom:8px; background:transparent; font-family:'DM Sans',sans-serif; text-align:left; width:100%; line-height:1.5; }
+  .suggestion-chip:hover { border-color:rgba(201,169,110,0.35); color:var(--text); background:rgba(255,255,255,0.02); }
+
+  .context-card { background:var(--surface2); padding:16px; }
+  .context-card-title { font-size:11px; letter-spacing:0.1em; color:var(--muted2); margin-bottom:10px; }
+  .context-item { display:flex; justify-content:space-between; font-size:12px; padding:6px 0; border-bottom:1px solid var(--border); }
+  .context-item:last-child { border-bottom:none; }
+  .context-key { color:var(--muted); } .context-val { color:var(--text); }
+
+  .typing-indicator { display:flex; gap:5px; align-items:center; padding:14px 20px; background:var(--surface2); border-left:2px solid var(--gold); width:fit-content; }
+  .typing-dot { width:5px; height:5px; border-radius:50%; background:var(--gold); animation:pulse 1.4s ease infinite; }
+  .typing-dot:nth-child(2){ animation-delay:0.2s; }
+  .typing-dot:nth-child(3){ animation-delay:0.4s; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ SVG LOGO DEFINITION (reusable) ══════════ -->
+<!-- The closr logo: a minimalist "c" formed by two arcs suggesting closeness/proximity,
+     with a small gold dot that implies the missing letter — the "r" is intentionally absent,
+     like getting *closr* but never fully there. The wordmark uses thin tracking. -->
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="closr-logo-mark" viewBox="0 0 40 40">
+      <!-- Outer arc — incomplete circle, open on the right -->
+      <path d="M 32 20 A 13 13 0 1 1 31.5 14" fill="none" stroke="#C9A96E" stroke-width="1.4" stroke-linecap="round"/>
+      <!-- Inner accent arc — closer, tighter -->
+      <path d="M 27 20 A 8 8 0 1 1 26.7 15.5" fill="none" stroke="#C9A96E" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+      <!-- The dot — "closr to" -->
+      <circle cx="33" cy="20" r="1.8" fill="#C9A96E"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- Inline logo component used throughout -->
+<template id="logo-lg">
+  <div style="display:flex;align-items:center;gap:14px;">
+    <svg width="44" height="44" style="animation:logoGlow 3s ease infinite;"><use href="#closr-logo-mark"/></svg>
+    <div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;letter-spacing:0.12em;line-height:1;">closr</div>
+      <div style="font-size:10px;letter-spacing:0.22em;color:#C9A96E;text-transform:uppercase;font-family:'DM Sans',sans-serif;margin-top:1px;">closr to your look</div>
+    </div>
+  </div>
+</template>
+
+<template id="logo-sm">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <svg width="28" height="28"><use href="#closr-logo-mark"/></svg>
+    <div style="display:flex;align-items:baseline;gap:8px;">
+      <span style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;letter-spacing:0.12em;">closr</span>
+      <span style="font-size:9px;color:#C9A96E;letter-spacing:0.18em;text-transform:uppercase;font-family:'DM Sans',sans-serif;">Wardrobe Intelligence</span>
+    </div>
+  </div>
+</template>
+
+<!-- ════════════════════════════════════
+     SCREEN 1: LOGIN
+════════════════════════════════════ -->
+<div id="login" class="screen active">
+  <div class="login-left">
+    <div class="hero-logo-wrap anim-up" id="login-logo-inject"></div>
+
+    <div class="anim-up delay-2">
+      <div class="login-hero-text">
+        Dress with<br><em>intention</em>,<br>not impulse.
+      </div>
+      <p class="login-sub">
+        The first platform that understands your wardrobe before recommending what to buy. AI-powered decisions, not AI-powered selling.
+      </p>
+    </div>
+
+    <div class="login-stats anim-up delay-3">
+      <div>
+        <div class="login-stat-val">94%</div>
+        <div class="login-stat-label">Fit confidence avg.</div>
+      </div>
+      <div>
+        <div class="login-stat-val">3×</div>
+        <div class="login-stat-label">Better wardrobe use</div>
+      </div>
+      <div>
+        <div class="login-stat-val">−62%</div>
+        <div class="login-stat-label">Return rate</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-right anim-in delay-2">
+    <div class="login-form-title">Welcome back.</div>
+    <div class="login-form-sub">Sign in to your wardrobe intelligence dashboard.</div>
+
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" type="email" value="aria@closr.co" id="login-email"/>
+    </div>
+    <div class="form-group" style="margin-bottom:32px;">
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" value="••••••••" id="login-pass"/>
+    </div>
+
+    <button class="btn-gold" style="width:100%;margin-bottom:14px;" onclick="goToOnboarding()">Sign In →</button>
+    <button class="btn-outline" style="width:100%;" onclick="goToOnboarding()">Create Account</button>
+
+    <div style="margin-top:40px;padding-top:24px;border-top:1px solid var(--border);">
+      <div class="label" style="margin-bottom:10px;">New to closr?</div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.6;">
+        Join 24,000+ members who've optimized their wardrobes through data, not instinct.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     SCREEN 2: ONBOARDING
+════════════════════════════════════ -->
+<div id="onboarding" class="screen">
+  <div class="onboard-header">
+    <div id="onboard-logo-inject"></div>
+    <div class="progress-track" id="progress-track"></div>
+    <div style="font-size:12px;color:var(--muted);letter-spacing:0.08em;" id="step-counter">Step 1 of 4</div>
+  </div>
+
+  <div class="onboard-body">
+
+    <!-- ── STEP 1: Measurements ── -->
+    <div class="onboard-step active" id="step-1">
+      <div class="label" style="text-align:center;margin-bottom:12px;">Body Profile</div>
+      <div class="onboard-step-title">Let's get your measurements.</div>
+      <div class="onboard-step-sub">closr uses this to predict fit confidence scores across brands — no more size surprises.</div>
+      <div class="measure-grid">
+        <div class="form-group"><label class="form-label">Height</label><input class="form-input" value='5&apos;7"'/></div>
+        <div class="form-group"><label class="form-label">Weight (optional)</label><input class="form-input" value="135 lbs"/></div>
+        <div class="form-group"><label class="form-label">Chest / Bust</label><input class="form-input" value='34"'/></div>
+        <div class="form-group"><label class="form-label">Waist</label><input class="form-input" value='27"'/></div>
+        <div class="form-group"><label class="form-label">Hips</label><input class="form-input" value='36"'/></div>
+        <div class="form-group"><label class="form-label">Inseam</label><input class="form-input" value='30"'/></div>
+      </div>
+      <div class="onboard-nav"><button class="btn-gold" onclick="nextStep()">Continue →</button></div>
+    </div>
+
+    <!-- ── STEP 2: CAMERA SCAN (THE USP) ── -->
+    <div class="onboard-step" id="step-2">
+
+      <!-- INTRO VIEW -->
+      <div id="scan-intro">
+        <div class="label" style="text-align:center;margin-bottom:12px;">closr Vision AI</div>
+        <div class="onboard-step-title">Skip the manual entry.<br>Just show us your clothes.</div>
+        <div class="onboard-step-sub">Point at any garment. Our AI reads the fabric, cut, colour, and aesthetic in seconds — building your wardrobe profile instantly. Plug and play.</div>
+
+        <div style="display:flex;justify-content:center;margin-bottom:32px;">
+          <!-- Phone mockup -->
+          <div id="phone-mockup" style="width:240px;height:440px;background:#080808;border:1.5px solid rgba(201,169,110,0.25);border-radius:36px;position:relative;overflow:hidden;box-shadow:0 0 80px rgba(201,169,110,0.07),0 40px 80px rgba(0,0,0,0.7);">
+
+            <!-- Notch -->
+            <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:72px;height:22px;background:#080808;border-radius:0 0 14px 14px;z-index:10;"></div>
+
+            <!-- Viewfinder -->
+            <div id="cam-viewfinder" style="position:absolute;inset:0;cursor:pointer;" onclick="startScan()">
+
+              <!-- IDLE STATE -->
+              <div id="scan-idle" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 20px;text-align:center;">
+                <div style="width:60px;height:60px;border-radius:50%;border:1px solid rgba(201,169,110,0.35);display:flex;align-items:center;justify-content:center;">
+                  <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+                    <circle cx="14" cy="13" r="5" stroke="#C9A96E" stroke-width="1.2"/>
+                    <path d="M4 10L4 7L7 7M24 10L24 7L21 7M4 18L4 21L7 21M24 18L24 21L21 21" stroke="#C9A96E" stroke-width="1.2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div style="font-size:11px;color:rgba(201,169,110,0.8);letter-spacing:0.12em;font-family:'DM Sans',sans-serif;">TAP TO SCAN</div>
+                <div style="font-size:10px;color:#6B6560;line-height:1.6;font-family:'DM Sans',sans-serif;">Point at any garment<br>in your wardrobe</div>
+              </div>
+
+              <!-- ACTIVE SCAN STATE -->
+              <div id="scan-active" style="display:none;width:100%;height:100%;position:relative;">
+
+                <!-- Simulated camera bg -->
+                <div id="cam-bg" style="position:absolute;inset:0;transition:background 1s ease;"></div>
+
+                <!-- Scan sweep line -->
+                <div id="scan-line" style="position:absolute;left:0;right:0;height:2px;top:40%;background:linear-gradient(90deg,transparent,rgba(201,169,110,0.95),transparent);box-shadow:0 0 16px rgba(201,169,110,0.5);display:none;animation:scanSweep 1.8s ease-in-out infinite;"></div>
+
+                <!-- Corner brackets -->
+                <div style="position:absolute;inset:20px;pointer-events:none;">
+                  <div style="position:absolute;top:0;left:0;width:20px;height:20px;border-top:1.5px solid #C9A96E;border-left:1.5px solid #C9A96E;"></div>
+                  <div style="position:absolute;top:0;right:0;width:20px;height:20px;border-top:1.5px solid #C9A96E;border-right:1.5px solid #C9A96E;"></div>
+                  <div style="position:absolute;bottom:0;left:0;width:20px;height:20px;border-bottom:1.5px solid #C9A96E;border-left:1.5px solid #C9A96E;"></div>
+                  <div style="position:absolute;bottom:0;right:0;width:20px;height:20px;border-bottom:1.5px solid #C9A96E;border-right:1.5px solid #C9A96E;"></div>
+                </div>
+
+                <!-- AI status top -->
+                <div id="ai-processing" style="display:none;position:absolute;top:32px;left:0;right:0;flex-direction:column;align-items:center;gap:6px;">
+                  <div style="font-size:8px;letter-spacing:0.22em;color:#C9A96E;font-family:'DM Sans',sans-serif;">closr AI SCANNING</div>
+                  <div style="display:flex;gap:4px;align-items:center;">
+                    <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+                  </div>
+                </div>
+
+                <!-- Garment detected label -->
+                <div id="garment-label" style="display:none;position:absolute;bottom:56px;left:0;right:0;flex-direction:column;align-items:center;gap:6px;animation:fadeUp 0.4s ease both;">
+                  <div id="garment-name" style="font-family:'Cormorant Garamond',serif;font-size:16px;color:#F2EDE6;letter-spacing:0.04em;text-align:center;padding:0 16px;"></div>
+                  <div id="garment-tags" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;padding:0 12px;"></div>
+                </div>
+
+                <!-- Success check -->
+                <div id="scan-check" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:rgba(201,169,110,0.06);">
+                  <div style="width:48px;height:48px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;animation:fadeUp 0.3s ease both;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                      <path d="M5 12l5 5L19 7" stroke="#080808" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Shutter bar -->
+            <div style="position:absolute;bottom:0;left:0;right:0;height:52px;background:rgba(0,0,0,0.55);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;border-radius:0 0 34px 34px;">
+              <div onclick="startScan()" style="width:42px;height:42px;border-radius:50%;border:2px solid rgba(201,169,110,0.45);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;">
+                <div style="width:32px;height:32px;border-radius:50%;background:rgba(201,169,110,0.12);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-garment progress dots -->
+        <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:12px;">
+          <div class="sdot" id="dot-0" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:10px;color:#6B6560;font-family:'DM Sans',sans-serif;transition:all 0.4s;">1</div>
+          <div style="width:20px;height:1px;background:rgba(255,255,255,0.08);"></div>
+          <div class="sdot" id="dot-1" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:10px;color:#6B6560;font-family:'DM Sans',sans-serif;transition:all 0.4s;">2</div>
+          <div style="width:20px;height:1px;background:rgba(255,255,255,0.08);"></div>
+          <div class="sdot" id="dot-2" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:10px;color:#6B6560;font-family:'DM Sans',sans-serif;transition:all 0.4s;">3</div>
+        </div>
+        <div style="text-align:center;font-size:11px;color:var(--muted);letter-spacing:0.08em;margin-bottom:32px;" id="scan-hint">Scan 3 garments to build your aesthetic profile</div>
+
+        <div style="display:flex;justify-content:center;gap:12px;">
+          <button class="btn-outline" onclick="prevStep()">← Back</button>
+          <button class="btn-outline" onclick="skipScan()" style="border-color:rgba(255,255,255,0.08);color:var(--muted);">Skip for now</button>
+        </div>
+      </div>
+
+      <!-- RESULTS VIEW (shown after 3 scans) -->
+      <div id="scan-results" style="display:none;animation:fadeUp 0.6s ease both;">
+        <div class="label" style="text-align:center;margin-bottom:12px;">Analysis Complete</div>
+        <div class="onboard-step-title" style="text-align:center;">closr AI decoded<br>your aesthetic.</div>
+        <div class="onboard-step-sub">3 garments scanned · Style profile built in 2.3 seconds</div>
+
+        <div style="border:1px solid rgba(201,169,110,0.3);background:rgba(201,169,110,0.04);padding:28px;margin-bottom:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
+            <div>
+              <div style="font-size:10px;letter-spacing:0.2em;color:var(--gold);text-transform:uppercase;font-family:'DM Sans',sans-serif;margin-bottom:8px;">Your Style Profile</div>
+              <div style="font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:300;">Polished Minimalist</div>
+              <div style="font-size:12px;color:var(--muted2);margin-top:4px;font-family:'DM Sans',sans-serif;">Contemporary · Clean lines · Tonal dressing</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-family:'Cormorant Garamond',serif;font-size:42px;font-weight:300;color:var(--gold);line-height:1;">97%</div>
+              <div style="font-size:9px;color:var(--muted);letter-spacing:0.15em;text-transform:uppercase;font-family:'DM Sans',sans-serif;">Confidence</div>
+            </div>
+          </div>
+
+          <!-- 3 scanned items -->
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px;" id="scanned-items-row"></div>
+
+          <!-- AI tags -->
+          <div>
+            <div style="font-size:10px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;font-family:'DM Sans',sans-serif;margin-bottom:10px;">AI Detected</div>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;" id="ai-detected-tags"></div>
+          </div>
+        </div>
+
+        <div style="border:1px solid var(--border);padding:22px;background:var(--surface);margin-bottom:28px;">
+          <div style="font-size:10px;letter-spacing:0.18em;color:var(--muted2);text-transform:uppercase;font-family:'DM Sans',sans-serif;margin-bottom:12px;">What closr just unlocked</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;gap:10px;"><span style="color:var(--gold);flex-shrink:0;">✦</span><span style="font-size:12px;color:var(--muted2);line-height:1.5;">AI outfits calibrated to your exact aesthetic — not generic suggestions</span></div>
+            <div style="display:flex;gap:10px;"><span style="color:var(--gold);flex-shrink:0;">✦</span><span style="font-size:12px;color:var(--muted2);line-height:1.5;">Fit confidence scores across 200+ brands based on your body and style data</span></div>
+            <div style="display:flex;gap:10px;"><span style="color:var(--gold);flex-shrink:0;">✦</span><span style="font-size:12px;color:var(--muted2);line-height:1.5;">Marketplace ranked by wardrobe compatibility — not retailer incentives</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:center;">
+          <button class="btn-gold" style="padding:16px 48px;" onclick="nextStep()">Continue to Style Quiz →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STEP 3: Style chips ── -->
+    <div class="onboard-step" id="step-3">
+      <div class="label" style="text-align:center;margin-bottom:12px;">Style DNA</div>
+      <div class="onboard-step-title">How would you describe your style?</div>
+      <div class="onboard-step-sub">closr's scan pre-selected some — refine as you like.</div>
+      <div style="margin-bottom:20px;padding:12px 16px;background:var(--gold-dim);border-left:2px solid var(--gold);font-size:12px;color:var(--gold);font-family:'DM Sans',sans-serif;">
+        ✦ Pre-filled by closr Vision AI based on your scan
+      </div>
+      <div class="style-chips">
+        <button class="style-chip selected" onclick="toggleChip(this)">Minimalist</button>
+        <button class="style-chip selected" onclick="toggleChip(this)">Classic &amp; Tailored</button>
+        <button class="style-chip" onclick="toggleChip(this)">Streetwear</button>
+        <button class="style-chip" onclick="toggleChip(this)">Bohemian</button>
+        <button class="style-chip" onclick="toggleChip(this)">Editorial</button>
+        <button class="style-chip selected" onclick="toggleChip(this)">Business Casual</button>
+        <button class="style-chip" onclick="toggleChip(this)">Romantic</button>
+        <button class="style-chip selected" onclick="toggleChip(this)">Contemporary</button>
+        <button class="style-chip" onclick="toggleChip(this)">Athleisure</button>
+        <button class="style-chip" onclick="toggleChip(this)">Eclectic</button>
+        <button class="style-chip selected" onclick="toggleChip(this)">French Girl</button>
+        <button class="style-chip" onclick="toggleChip(this)">Preppy</button>
+      </div>
+      <div class="onboard-nav">
+        <button class="btn-outline" onclick="prevStep()">← Back</button>
+        <button class="btn-gold" onclick="nextStep()">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 4: Occasions ── -->
+    <div class="onboard-step" id="step-4">
+      <div class="label" style="text-align:center;margin-bottom:12px;">Lifestyle Context</div>
+      <div class="onboard-step-title">What do you dress for most?</div>
+      <div class="onboard-step-sub">Your AI recommendations will prioritize these occasions.</div>
+      <div class="occasion-grid">
+        <button class="occasion-card selected" onclick="toggleOccasion(this)"><div class="occasion-icon">💼</div><div class="occasion-name">Office / Work</div></button>
+        <button class="occasion-card" onclick="toggleOccasion(this)"><div class="occasion-icon">🌿</div><div class="occasion-name">Casual Weekends</div></button>
+        <button class="occasion-card selected" onclick="toggleOccasion(this)"><div class="occasion-icon">🥂</div><div class="occasion-name">Evening &amp; Events</div></button>
+        <button class="occasion-card" onclick="toggleOccasion(this)"><div class="occasion-icon">✈️</div><div class="occasion-name">Travel</div></button>
+        <button class="occasion-card" onclick="toggleOccasion(this)"><div class="occasion-icon">🏃</div><div class="occasion-name">Active / Gym</div></button>
+        <button class="occasion-card selected" onclick="toggleOccasion(this)"><div class="occasion-icon">🎨</div><div class="occasion-name">Creative / Social</div></button>
+      </div>
+      <div class="onboard-nav">
+        <button class="btn-outline" onclick="prevStep()">← Back</button>
+        <button class="btn-gold" onclick="enterApp()">Enter My Wardrobe →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     SCREEN 3: MAIN APP
+════════════════════════════════════ -->
+<div id="app" class="screen">
+
+  <header class="app-header">
+    <div id="app-logo-inject"></div>
+    <nav class="app-nav">
+      <button class="app-nav-item active" onclick="showTab('wardrobe',this)">Wardrobe</button>
+      <button class="app-nav-item" onclick="showTab('stylist',this)">AI Stylist</button>
+      <button class="app-nav-item" onclick="showTab('marketplace',this)">Marketplace</button>
+      <button class="app-nav-item" onclick="showTab('chat',this)">Ask closr AI</button>
+    </nav>
+    <div class="app-user">
+      <div class="app-avatar">A</div>
+      <span style="font-size:13px;color:var(--muted2);letter-spacing:0.05em;">Aria Chen</span>
+    </div>
+  </header>
+
+  <div class="ai-banner">
+    <div class="ai-dot"></div>
+    <span class="ai-banner-text">closr AI — 3 outfit gaps detected · 2 underutilized pieces · Wardrobe score: 78/100 · Next suggestion: Evening look for Friday</span>
+  </div>
+
+  <!-- WARDROBE -->
+  <div id="tab-wardrobe" class="tab-panel active">
+    <div class="section-header">
+      <div>
+        <div class="section-title">My Wardrobe</div>
+        <div class="section-sub">6 items digitized · Sync'd 2 min ago · Body profile complete</div>
+      </div>
+      <button class="btn-gold">+ Add Item</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat-cell anim-up delay-1"><div class="stat-val">6</div><div class="stat-label">Items Digitized</div><div class="stat-accent">↑ 2 this week</div></div>
+      <div class="stat-cell anim-up delay-2"><div class="stat-val">92%</div><div class="stat-label">Avg Fit Score</div><div class="stat-accent">Above average</div></div>
+      <div class="stat-cell anim-up delay-3"><div class="stat-val">21×</div><div class="stat-label">Most Worn</div><div class="stat-accent">White tee</div></div>
+      <div class="stat-cell anim-up delay-4"><div class="stat-val">2</div><div class="stat-label">Flagged Items</div><div class="stat-accent" style="color:#E8977A;">Underutilized</div></div>
+    </div>
+    <div class="wardrobe-grid" id="wardrobe-grid"></div>
+  </div>
+
+  <!-- AI STYLIST -->
+  <div id="tab-stylist" class="tab-panel">
+    <div class="section-header">
+      <div>
+        <div class="section-title">AI Stylist</div>
+        <div class="section-sub">Recommendations built from your wardrobe — not a retailer's catalog</div>
+      </div>
+    </div>
+    <div class="strategy-callout">
+      <div style="font-size:20px;margin-top:2px;flex-shrink:0;">◈</div>
+      <div>
+        <div class="strategy-title">closr Decision Intelligence Layer</div>
+        <p class="strategy-text">closr analyzes your <em style="color:var(--text);">existing wardrobe</em> before suggesting new purchases. We answer "what should I wear?" before "what should I buy?" — the strategic gap no platform has solved until now.</p>
+      </div>
+    </div>
+    <div class="stylist-layout">
+      <div id="outfit-list"></div>
+      <div class="detail-panel" id="outfit-detail"></div>
+    </div>
+  </div>
+
+  <!-- MARKETPLACE -->
+  <div id="tab-marketplace" class="tab-panel">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Marketplace</div>
+        <div class="section-sub">Curated resale · Ranked by wardrobe compatibility score</div>
+      </div>
+    </div>
+    <div class="market-filter">
+      <span class="filter-label">Filtered by your gaps:</span>
+      <button class="filter-chip active">All</button>
+      <button class="filter-chip">Accessories</button>
+      <button class="filter-chip">Shoes</button>
+      <button class="filter-chip">Outerwear</button>
+      <button class="filter-chip">Tops</button>
+    </div>
+    <div class="market-grid" id="market-grid"></div>
+    <div class="market-manifesto">
+      <div class="label" style="margin-bottom:12px;">The closr Promise</div>
+      <div class="manifesto-title">We hold zero inventory.<br>We earn when you make better decisions.</div>
+      <p class="manifesto-text">Every item shown is ranked against your wardrobe data — not based on what a retailer wants to sell you. This is what it means to be a decision platform, not a retail platform.</p>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="tab-chat" class="tab-panel">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Ask closr AI</div>
+        <div class="section-sub">Your personal wardrobe intelligence assistant</div>
+      </div>
+    </div>
+    <div class="chat-layout">
+      <div class="chat-main">
+        <div class="chat-messages" id="chat-messages">
+          <div class="msg msg-ai anim-up">
+            <div class="msg-label">closr AI · Wardrobe Intelligence</div>
+            <div class="msg-bubble">
+              Good morning, Aria. I've analyzed your wardrobe and I have some thoughts.<br><br>
+              Your <strong>White Linen Blazer</strong> from Zara has only been worn 3 times — yet it pairs at 97% confidence with your Black Wide-Leg Trousers for work settings. That's an underutilized powerhouse combo.<br><br>
+              Your <strong>Silk Navy Slip Dress</strong> from Reformation? Worn just twice despite a <em>94% fit confidence</em>. We should fix that.<br><br>
+              What occasion are you dressing for today?
+            </div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chat-input" placeholder="Ask closr AI anything about your wardrobe..." onkeydown="if(event.key==='Enter') sendMessage()"/>
+          <button class="chat-send" onclick="sendMessage()">Send</button>
+        </div>
+      </div>
+      <div class="chat-sidebar">
+        <div>
+          <div class="sidebar-section-title">Suggested Questions</div>
+          <button class="suggestion-chip" onclick="usePrompt(this)">What should I wear to a board meeting this Friday?</button>
+          <button class="suggestion-chip" onclick="usePrompt(this)">Which items in my wardrobe am I underusing?</button>
+          <button class="suggestion-chip" onclick="usePrompt(this)">What's missing from my wardrobe for summer?</button>
+          <button class="suggestion-chip" onclick="usePrompt(this)">Can you build me 3 outfits from what I already own?</button>
+          <button class="suggestion-chip" onclick="usePrompt(this)">What resale items match my gaps right now?</button>
+        </div>
+        <div class="divider"></div>
+        <div>
+          <div class="sidebar-section-title">Your Profile Context</div>
+          <div class="context-card">
+            <div class="context-card-title">Aria's Wardrobe Summary</div>
+            <div class="context-item"><span class="context-key">Items</span><span class="context-val">6 digitized</span></div>
+            <div class="context-item"><span class="context-key">Fit Score</span><span class="context-val">92% avg</span></div>
+            <div class="context-item"><span class="context-key">Style</span><span class="context-val">Business / Contemporary</span></div>
+            <div class="context-item"><span class="context-key">Top Occasion</span><span class="context-val">Office, Evening</span></div>
+            <div class="context-item"><span class="context-key">Gaps Found</span><span class="context-val" style="color:var(--gold)">3 identified</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── LOGO INJECTION ──────────────────────────────────────────────────
+function injectLogo(targetId, templateId) {
+  const el = document.getElementById(targetId);
+  const tpl = document.getElementById(templateId);
+  if (el && tpl) el.innerHTML = tpl.innerHTML;
+}
+
+injectLogo('login-logo-inject',  'logo-lg');
+injectLogo('onboard-logo-inject','logo-sm');
+injectLogo('app-logo-inject',    'logo-sm');
+
+// ── DATA ────────────────────────────────────────────────────────────
+const WARDROBE = [
+  { id:1, name:"White Linen Blazer",      brand:"Zara",            category:"Tops",      color:"#E8E4DC", worn:3,  fit:96, tags:["work","casual"]   },
+  { id:2, name:"Black Wide-Leg Trousers", brand:"ASOS",            category:"Bottoms",   color:"#1a1a1a", worn:8,  fit:91, tags:["work","evening"]  },
+  { id:3, name:"Camel Wool Coat",         brand:"& Other Stories", category:"Outerwear", color:"#C19A6B", worn:12, fit:88, tags:["winter","casual"] },
+  { id:4, name:"Silk Navy Slip Dress",    brand:"Reformation",     category:"Dresses",   color:"#1B2A4A", worn:2,  fit:94, tags:["evening","date"]  },
+  { id:5, name:"White Oversized Tee",     brand:"Uniqlo",          category:"Tops",      color:"#F8F8F8", worn:21, fit:99, tags:["casual","weekend"]},
+  { id:6, name:"Straight Leg Denim",      brand:"Levi's",          category:"Bottoms",   color:"#3D5A8A", worn:15, fit:87, tags:["casual","weekend"]},
+];
+
+const OUTFITS = [
+  { id:1, occasion:"Board Meeting",  confidence:97, items:[1,2], reasoning:"Your blazer + trousers pair scores 97% confidence for professional settings. Both items have been worn and received high feedback — your strongest work look.", gap:"Gap detected: No statement heel in wardrobe for this look.", palette:["#E8E4DC","#1a1a1a"] },
+  { id:2, occasion:"Weekend Brunch", confidence:93, items:[5,6], reasoning:"Most-worn combo in your wardrobe. Highest versatility score. Perfect for low-effort, high-style moments — your go-to weekend formula.", gap:"Consider adding a structured bag — accessory gap identified.", palette:["#F8F8F8","#3D5A8A"] },
+  { id:3, occasion:"Evening Out",    confidence:89, items:[4],   reasoning:"Your slip dress is underutilized — worn only twice despite a 94% fit confidence. closr recommends activating this piece this week.", gap:"Pair with the camel coat for a complete seasonal look.", palette:["#1B2A4A","#C19A6B"] },
+];
+
+const MARKET = [
+  { id:1, name:"Vintage Leather Moto Jacket", price:85,  original:320, brand:"AllSaints",            size:"M",  condition:"Excellent", match:94, color:"#2C2424" },
+  { id:2, name:"Silk Printed Midi Skirt",      price:42,  original:180, brand:"Diane von Furstenberg",size:"S",  condition:"Like New",  match:88, color:"#7A5C8A" },
+  { id:3, name:"Structured Leather Tote",      price:120, original:450, brand:"A.P.C.",               size:"OS", condition:"Good",      match:96, color:"#8B6F4E" },
+  { id:4, name:"White Pointed-Toe Heels",      price:55,  original:210, brand:"Mango",                size:"38", condition:"Like New",  match:91, color:"#E8E0D0" },
+];
+
+const AI_RESPONSES = {
+  board:   "For Friday's board meeting, I'd go with your **White Linen Blazer + Black Wide-Leg Trousers** — that's a 97% confidence pairing. The one gap? You're missing a statement heel. I found white pointed-toe heels in the Marketplace for $55 that would push this look to a 99% confidence score. Want me to add them to your cart?",
+  underus: "Two pieces are significantly underutilized right now:\n\n**1. Silk Navy Slip Dress (Reformation)** — worn only twice, yet it carries a 94% fit confidence score. Your highest-potential underused piece.\n\n**2. White Linen Blazer (Zara)** — only 3 wears this season despite pairing well with 4 other items. I'd suggest planning one occasion this week specifically around each piece.",
+  missing: "Based on your wardrobe and the summer season approaching, here are your top 3 gaps:\n\n**1. Lightweight sandal** — You have no open-toe option. This limits 6 current outfits.\n\n**2. Linen midi skirt** — Your bottoms skew heavily denim and trousers. A soft skirt would expand your weekend options by ~40%.\n\n**3. Structured crossbody bag** — Your accessories are sparse. One versatile bag would complete 5 existing looks.",
+  outfits: "Here are 3 complete outfits from what you already own:\n\n**Look 1 — The Power Play** (Work)\nWhite Linen Blazer + Black Wide-Leg Trousers → 97% confidence\n\n**Look 2 — Off-Duty Edit** (Weekend)\nWhite Oversized Tee + Straight Leg Denim + Camel Wool Coat → 93% confidence\n\n**Look 3 — Evening Activation** (Dinner / Event)\nSilk Navy Slip Dress + Camel Wool Coat → 89% confidence\n\nAll three use items you already own. Zero new purchases required.",
+  resale:  "Based on your 3 identified wardrobe gaps, here are your top Marketplace matches:\n\n**#1 — Structured Leather Tote (A.P.C.)** · 96% match · $120 vs $450 retail\nFills your accessory gap. Completes 5 existing outfits immediately.\n\n**#2 — White Pointed-Toe Heels (Mango)** · 91% match · $55 vs $210 retail\nCompletes your board meeting look perfectly.\n\n**#3 — Vintage Leather Moto Jacket (AllSaints)** · 94% match · $85 vs $320 retail\nAdds edge to your weekend and casual looks.",
+  default: "Based on your wardrobe profile — 6 items digitized, 92% average fit score, Business/Contemporary style DNA — your strongest move right now is activating underutilized pieces before adding anything new. Your Silk Navy Slip Dress has 94% fit confidence and hasn't been worn in weeks. Want me to build a plan around it?"
+};
+
+function getAIResponse(input) {
+  const l = input.toLowerCase();
+  if (l.includes("board")||l.includes("meeting")||l.includes("friday")||l.includes("work")) return AI_RESPONSES.board;
+  if (l.includes("underus")||l.includes("not wearing")||l.includes("ignoring"))            return AI_RESPONSES.underus;
+  if (l.includes("missing")||l.includes("summer")||l.includes("gap")||l.includes("need")) return AI_RESPONSES.missing;
+  if (l.includes("3 outfit")||l.includes("three outfit")||l.includes("already own")||l.includes("build")) return AI_RESPONSES.outfits;
+  if (l.includes("resale")||l.includes("marketplace")||l.includes("buy")||l.includes("purchase")) return AI_RESPONSES.resale;
+  return AI_RESPONSES.default;
+}
+
+// ── NAV ──────────────────────────────────────────────────────────────
+function goToOnboarding() { showScreen('onboarding'); buildProgress(); }
+
+function enterApp() {
+  showScreen('app');
+  buildWardrobe(); buildOutfits(); buildMarket();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.app-nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── ONBOARDING ───────────────────────────────────────────────────────
+let currentStep = 1;
+const TOTAL_STEPS = 4;
+
+function buildProgress() {
+  const steps = [{num:1,label:"Body"},{num:2,label:"Scan"},{num:3,label:"Style"},{num:4,label:"Life"}];
+  document.getElementById('progress-track').innerHTML = steps.map((s,i) => `
+    <div class="progress-step">
+      <div class="progress-dot ${currentStep===s.num?'active':currentStep>s.num?'done':''}">${currentStep>s.num?'✓':s.num}</div>
+      <div class="progress-label ${currentStep===s.num?'active':''}">${s.label}</div>
+    </div>
+    ${i<steps.length-1?`<div class="progress-line ${currentStep>s.num?'done':''}"></div>`:''}
+  `).join('');
+}
+
+function nextStep() {
+  if (currentStep < TOTAL_STEPS) {
+    document.getElementById('step-'+currentStep).classList.remove('active');
+    currentStep++;
+    document.getElementById('step-'+currentStep).classList.add('active');
+    document.getElementById('step-counter').textContent = `Step ${currentStep} of ${TOTAL_STEPS}`;
+    buildProgress();
+  }
+}
+
+function prevStep() {
+  if (currentStep > 1) {
+    // If we're on step 2 scan results view, go back to intro
+    if (currentStep === 2) {
+      const res = document.getElementById('scan-results');
+      const intro = document.getElementById('scan-intro');
+      if (res && res.style.display !== 'none') {
+        res.style.display = 'none';
+        intro.style.display = 'block';
+        scanCount = 0;
+        resetDots();
+        return;
+      }
+    }
+    document.getElementById('step-'+currentStep).classList.remove('active');
+    currentStep--;
+    document.getElementById('step-'+currentStep).classList.add('active');
+    document.getElementById('step-counter').textContent = `Step ${currentStep} of ${TOTAL_STEPS}`;
+    buildProgress();
+  }
+}
+
+// ── CAMERA SCAN LOGIC ─────────────────────────────────────────────────
+const GARMENTS = [
+  {
+    name: "Tailored Ivory Blazer",
+    bg: "linear-gradient(135deg,#E8E0CC,#D4C9B0)",
+    tags: ["Structured","Minimal","Work-ready"],
+    tagColors: ["rgba(201,169,110,0.25)","rgba(255,255,255,0.1)","rgba(201,169,110,0.15)"],
+    aesthetic: "Polished"
+  },
+  {
+    name: "Black Silk Slip Dress",
+    bg: "linear-gradient(135deg,#1a1a1a,#2d2d2d)",
+    tags: ["Evening","Fluid","Luxe"],
+    tagColors: ["rgba(201,169,110,0.25)","rgba(255,255,255,0.1)","rgba(201,169,110,0.15)"],
+    aesthetic: "Editorial"
+  },
+  {
+    name: "Camel Wide-Leg Trousers",
+    bg: "linear-gradient(135deg,#C19A6B,#A07850)",
+    tags: ["Relaxed","Contemporary","Tonal"],
+    tagColors: ["rgba(201,169,110,0.25)","rgba(255,255,255,0.1)","rgba(201,169,110,0.15)"],
+    aesthetic: "Minimalist"
+  }
+];
+
+let scanCount = 0;
+let isScanning = false;
+
+function resetDots() {
+  [0,1,2].forEach(i => {
+    const d = document.getElementById('dot-'+i);
+    if (d) {
+      d.style.background = 'transparent';
+      d.style.borderColor = 'rgba(255,255,255,0.1)';
+      d.style.color = '#6B6560';
+      d.textContent = i+1;
+    }
+  });
+  const hint = document.getElementById('scan-hint');
+  if (hint) hint.textContent = 'Scan 3 garments to build your aesthetic profile';
+}
+
+function startScan() {
+  if (isScanning || scanCount >= 3) return;
+  isScanning = true;
+
+  const idle    = document.getElementById('scan-idle');
+  const active  = document.getElementById('scan-active');
+  const scanLine= document.getElementById('scan-line');
+  const aiProc  = document.getElementById('ai-processing');
+  const gLabel  = document.getElementById('garment-label');
+  const gName   = document.getElementById('garment-name');
+  const gTags   = document.getElementById('garment-tags');
+  const checkEl = document.getElementById('scan-check');
+  const camBg   = document.getElementById('cam-bg');
+
+  const g = GARMENTS[scanCount];
+
+  // Switch to active view
+  idle.style.display = 'none';
+  active.style.display = 'block';
+  camBg.style.background = g.bg;
+
+  // Phase 1: Show scan line + AI processing
+  setTimeout(() => {
+    scanLine.style.display = 'block';
+    aiProc.style.display = 'flex';
+  }, 200);
+
+  // Phase 2: Show garment label
+  setTimeout(() => {
+    scanLine.style.display = 'none';
+    gName.textContent = g.name;
+    gTags.innerHTML = g.tags.map((t,i) => `
+      <span style="font-size:9px;padding:2px 8px;border:1px solid rgba(201,169,110,0.3);color:#C9A96E;font-family:'DM Sans',sans-serif;letter-spacing:0.1em;">${t}</span>
+    `).join('');
+    gLabel.style.display = 'flex';
+  }, 1800);
+
+  // Phase 3: Success check
+  setTimeout(() => {
+    aiProc.style.display = 'none';
+    gLabel.style.display = 'none';
+    checkEl.style.display = 'flex';
+  }, 2800);
+
+  // Phase 4: Mark dot as done, reset for next
+  setTimeout(() => {
+    const dot = document.getElementById('dot-'+scanCount);
+    dot.style.background = '#C9A96E';
+    dot.style.borderColor = '#C9A96E';
+    dot.style.color = '#080808';
+    dot.textContent = '✓';
+
+    scanCount++;
+    isScanning = false;
+
+    // Reset camera view
+    checkEl.style.display = 'none';
+    active.style.display = 'none';
+    idle.style.display = 'flex';
+
+    const hint = document.getElementById('scan-hint');
+    if (scanCount < 3) {
+      hint.textContent = scanCount === 1
+        ? 'Great! 2 more garments to go'
+        : 'One more — making it count';
+    } else {
+      // All 3 done → show results
+      hint.textContent = '✦ All 3 garments scanned';
+      setTimeout(showScanResults, 500);
+    }
+  }, 3400);
+}
+
+function showScanResults() {
+  document.getElementById('scan-intro').style.display = 'none';
+  const results = document.getElementById('scan-results');
+  results.style.display = 'block';
+
+  // Populate scanned items
+  document.getElementById('scanned-items-row').innerHTML = GARMENTS.map(g => `
+    <div style="aspect-ratio:3/4;background:${g.bg};display:flex;flex-direction:column;justify-content:flex-end;padding:8px;border:1px solid rgba(255,255,255,0.05);">
+      <div style="font-size:9px;color:rgba(255,255,255,0.7);font-family:'DM Sans',sans-serif;letter-spacing:0.08em;line-height:1.3;">${g.name}</div>
+      <div style="font-size:8px;color:#C9A96E;font-family:'DM Sans',sans-serif;margin-top:3px;">${g.aesthetic}</div>
+    </div>
+  `).join('');
+
+  // AI detected tags
+  const tags = ["Tonal palette","Structured silhouettes","Neutral base","Elevated basics","Occasion versatility","Quality fabrics","Minimal branding","Clean lines"];
+  document.getElementById('ai-detected-tags').innerHTML = tags.map(t => `
+    <span style="font-size:10px;padding:4px 12px;border:1px solid rgba(201,169,110,0.25);color:var(--muted2);font-family:'DM Sans',sans-serif;letter-spacing:0.06em;">${t}</span>
+  `).join('');
+}
+
+function skipScan() {
+  scanCount = 3; // treat as done
+  nextStep();
+}
+
+function toggleChip(el)     { el.classList.toggle('selected'); }
+function toggleOccasion(el) { el.classList.toggle('selected'); }
+
+// ── WARDROBE ─────────────────────────────────────────────────────────
+function isLight(hex) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return (r*.299+g*.587+b*.114)>160;
+}
+
+function buildWardrobe() {
+  document.getElementById('wardrobe-grid').innerHTML = WARDROBE.map((item,i) => {
+    const tc = isLight(item.color) ? '#555' : 'rgba(255,255,255,0.45)';
+    return `
+    <div class="wardrobe-card anim-up" style="animation-delay:${i*.08}s">
+      <div class="swatch" style="background:${item.color};">
+        <span class="swatch-label" style="color:${tc};">${item.category}</span>
+      </div>
+      <div class="card-name">${item.name}</div>
+      <div class="card-brand">${item.brand}</div>
+      <div class="card-footer">
+        <div class="tags">${item.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        <div class="fit-score"><div class="fit-val">${item.fit}%</div><div class="fit-label">Fit</div></div>
+      </div>
+      <div class="wear-bar"><div class="wear-fill" style="width:${(item.worn/21)*100}%"></div></div>
+      <div class="wear-count">Worn ${item.worn}× this season</div>
+    </div>`;
+  }).join('');
+}
+
+// ── OUTFITS ──────────────────────────────────────────────────────────
+function buildOutfits() {
+  document.getElementById('outfit-list').innerHTML = OUTFITS.map(o => `
+    <div class="outfit-card" id="outfit-${o.id}" onclick="selectOutfit(${o.id})">
+      <div class="outfit-top">
+        <div>
+          <div class="outfit-occasion-label">Occasion</div>
+          <div class="outfit-occasion-name">${o.occasion}</div>
+        </div>
+        <div>
+          <div class="conf-val">${o.confidence}</div>
+          <div class="conf-label">% Confidence</div>
+        </div>
+      </div>
+      <div class="outfit-palette">${o.palette.map(c=>`<div class="palette-block" style="background:${c}"></div>`).join('')}</div>
+      <div class="outfit-reasoning">${o.reasoning}</div>
+      <div class="outfit-gap">⚡ ${o.gap}</div>
+    </div>
+  `).join('');
+}
+
+function selectOutfit(id) {
+  const o = OUTFITS.find(x=>x.id===id);
+  document.querySelectorAll('.outfit-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('outfit-'+id).classList.add('selected');
+  const items = o.items.map(iid=>WARDROBE.find(w=>w.id===iid));
+  const detail = document.getElementById('outfit-detail');
+  detail.innerHTML = `
+    <div class="detail-title">Outfit Breakdown — ${o.occasion}</div>
+    ${items.map(item=>`
+      <div class="detail-item">
+        <div class="detail-swatch" style="background:${item.color}"></div>
+        <div>
+          <div class="detail-item-name">${item.name}</div>
+          <div class="detail-item-meta">${item.brand} · Fit score ${item.fit}%</div>
+        </div>
+      </div>`).join('')}
+    <div class="gap-box">
+      <div class="gap-box-title">Wardrobe Gap Detected</div>
+      <div class="gap-box-text">${o.gap} closr has matched relevant items in the Marketplace.</div>
+      <button class="btn-ghost" onclick="showTab('marketplace',document.querySelector('.app-nav-item:nth-child(3)'))">Browse Marketplace Matches →</button>
+    </div>`;
+  detail.classList.add('visible');
+}
+
+// ── MARKET ───────────────────────────────────────────────────────────
+function buildMarket() {
+  document.getElementById('market-grid').innerHTML = MARKET.map((item,i) => {
+    const tc = isLight(item.color)?'#333':'rgba(255,255,255,0.55)';
+    return `
+    <div class="market-card anim-up" style="animation-delay:${i*.1}s">
+      <div class="market-swatch" style="background:${item.color};">
+        <span class="condition-badge" style="color:${tc};">${item.condition}</span>
+      </div>
+      <div class="market-card-top">
+        <div><div class="market-name">${item.name}</div><div class="market-brand">${item.brand} · Size ${item.size}</div></div>
+        <div><div class="market-price">$${item.price}</div><div class="market-original">$${item.original}</div></div>
+      </div>
+      <div class="match-row">
+        <div class="match-bar"><div class="match-fill" style="width:${item.match}%"></div></div>
+        <span class="match-pct">${item.match}% wardrobe match</span>
+      </div>
+      <button class="market-cta">Add to Wardrobe</button>
+    </div>`;
+  }).join('');
+}
+
+// ── CHAT ─────────────────────────────────────────────────────────────
+function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  appendMessage('user', text);
+  input.value = '';
+  const msgs = document.getElementById('chat-messages');
+  const typing = document.createElement('div');
+  typing.className = 'msg msg-ai'; typing.id = 'typing';
+  typing.innerHTML = `<div class="msg-label">closr AI</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  msgs.appendChild(typing);
+  msgs.scrollTop = msgs.scrollHeight;
+  setTimeout(()=>{ const t=document.getElementById('typing'); if(t)t.remove(); appendMessage('ai',getAIResponse(text)); }, 1400);
+}
+
+function appendMessage(role, text) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg msg-${role} anim-up`;
+  div.innerHTML = `
+    <div class="msg-label">${role==='ai'?'closr AI · Wardrobe Intelligence':'You'}</div>
+    <div class="msg-bubble">${text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function usePrompt(btn) {
+  document.getElementById('chat-input').value = btn.textContent;
+  document.getElementById('chat-input').focus();
+}
+</script>
+</body>
+</html>
